@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuraCapitalAfrica | Institutional B2B Treasury & FX Optimization</title>
+  <script src="https://tailwindcss.com"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0B1120; color: #F8FAFC; }
+    .glass-card { background: rgba(30, 41, 59, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.15); }
+    input[type="range"] { accent-color: #10B981; }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- Top Live Ticker Bar -->
+  <div class="bg-slate-950 border-b border-slate-800 py-2.5 px-4 text-xs sm:text-sm">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-slate-400 font-medium">Indicative Interbank Benchmark:</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-4 sm:gap-6 font-mono font-semibold text-slate-200">
+        <span>USD/KES: <span id="ticker-usd" class="text-emerald-400">129.50</span></span>
+        <span>CNY/KES: <span id="ticker-cny" class="text-emerald-400">17.85</span></span>
+        <span>EUR/KES: <span id="ticker-eur" class="text-emerald-400">136.20</span></span>
+      </div>
+      <div class="text-slate-500 text-xs hidden md:block" id="rate-timestamp">Live Market Feed</div>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <header class="border-b border-slate-800/80 bg-slate-900/50 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center font-extrabold text-slate-950 text-lg">A</div>
+        <span class="text-xl font-bold tracking-tight text-white">AuraCapital<span class="text-emerald-400">Africa</span></span>
+      </div>
+      <button onclick="openModal()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-4 py-2 rounded-lg transition shadow-lg shadow-emerald-500/20">
+        Join Nairobi Pilot
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="max-w-6xl mx-auto px-4 pt-12 pb-8 text-center">
+    <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-4">
+      East Africa B2B Treasury & FX Intelligence
+    </div>
+    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white max-w-3xl mx-auto leading-tight">
+      Stop Losing Millions to Hidden Bank FX Spreads
+    </h1>
+    <p class="text-slate-400 mt-4 text-base sm:text-lg max-w-2xl mx-auto">
+      Audit your cross-border supplier payments in 30 seconds. Expose commercial bank markups and unlock institutional wholesale rates for USD, CNY, and EUR.
+    </p>
+  </section>
+
+  <!-- Main FX Audit Calculator -->
+  <main class="max-w-6xl mx-auto px-4 pb-16">
+    <div class="glass-card rounded-2xl p-6 sm:p-8 shadow-2xl">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Input Controls -->
+        <div class="lg:col-span-5 space-y-6 border-b lg:border-b-0 lg:border-r border-slate-700/60 pb-6 lg:pb-0 lg:pr-8">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">1. Trade Currency Corridor</label>
+            <select id="currency-pair" onchange="recalculate()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white font-semibold focus:outline-none focus:border-emerald-400">
+              <option value="USD">USD → KES (US Dollar Imports/SaaS)</option>
+              <option value="CNY">CNY → KES (China Suppliers / RMB)</option>
+              <option value="EUR">EUR → KES (European Suppliers)</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">2. Monthly Foreign Spend (<span id="curr-label">USD</span>)</label>
+              <span id="volume-display" class="font-mono font-bold text-emerald-400 text-lg">$50,000</span>
+            </div>
+            <input type="range" id="volume-slider" min="5000" max="500000" step="5000" value="50000" oninput="syncVolume(this.value)" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+            <div class="flex justify-between text-xs text-slate-500 mt-1 font-mono">
+              <span>5,000</span>
+              <span>250,000</span>
+              <span>500,000+</span>
+            </div>
+          </div>
+
+          <!-- Audit Mode Toggle -->
+          <div class="bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 grid grid-cols-2 gap-1">
+            <button id="btn-mode-pct" onclick="setAuditMode('pct')" class="py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 transition">
+              Estimate Bank Spread %
+            </button>
+            <button id="btn-mode-slip" onclick="setAuditMode('slip')" class="py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+              Audit Actual Bank Slip
+            </button>
+          </div>
+
+          <!-- Mode A: Percentage Slider -->
+          <div id="input-mode-pct">
+            <div class="flex justify-between items-center mb-2">
+              <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">3. Est. Bank Markup Above Interbank</label>
+              <span id="markup-display" class="font-mono font-bold text-amber-400 text-lg">3.5%</span>
+            </div>
+            <input type="range" id="markup-slider" min="1.0" max="6.0" step="0.1" value="3.5" oninput="recalculate()" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+            <p class="text-xs text-slate-500 mt-2">Kenyan commercial banks typically add 2.5% to 4.5% hidden spread on corporate wires.</p>
+          </div>
+
+          <!-- Mode B: Exact Bank Receipt Rate -->
+          <div id="input-mode-slip" class="hidden">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">3. Exact Rate on Your Last Bank Receipt (KES)</label>
+            <input type="number" id="actual-bank-rate" step="0.05" value="134.10" oninput="recalculate()" class="w-full bg-slate-900 border border-amber-500/50 rounded-xl px-4 py-3 text-white font-mono text-lg font-bold focus:outline-none focus:border-amber-400" />
+            <p class="text-xs text-slate-400 mt-2">Enter the exact selling rate your bank charged you to see your exact shilling loss.</p>
+          </div>
+        </div>
+
+        <!-- Right Live Results Dashboard -->
+        <div class="lg:col-span-7 flex flex-col justify-between space-y-5">
+          <!-- Rate Comparison Strip -->
+          <div class="grid grid-cols-3 gap-3 bg-slate-900/90 p-4 rounded-xl border border-slate-800 text-center">
+            <div>
+              <p class="text-xs text-slate-400">True Interbank Rate</p>
+              <p id="res-interbank" class="font-mono font-bold text-base sm:text-lg text-white mt-1">KES 129.50</p>
+            </div>
+            <div class="border-x border-slate-800">
+              <p class="text-xs text-amber-400">Your Bank's Rate</p>
+              <p id="res-bank-rate" class="font-mono font-bold text-base sm:text-lg text-amber-400 mt-1">KES 134.03</p>
+            </div>
+            <div>
+              <p class="text-xs text-emerald-400">Aura Treasury Rate</p>
+              <p id="res-aura-rate" class="font-mono font-bold text-base sm:text-lg text-emerald-400 mt-1">KES 130.54</p>
+            </div>
+          </div>
+
+          <!-- Big Red vs Green Impact Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-red-950/40 border border-red-500/30 rounded-xl p-5">
+              <span class="text-xs font-semibold uppercase tracking-wider text-red-400">Annual Hidden Bank FX Loss</span>
+              <p id="res-annual-loss" class="text-2xl sm:text-3xl font-extrabold text-red-400 font-mono mt-2">KES 2,719,500</p>
+              <p id="res-monthly-loss" class="text-xs text-red-300/80 mt-1 font-mono">KES 226,625 leaked every month</p>
+            </div>
+
+            <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-xl p-5">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Projected Annual Savings</span>
+              <p id="res-annual-savings" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono mt-2">KES 2,097,900</p>
+              <p id="res-monthly-savings" class="text-xs text-emerald-300/80 mt-1 font-mono">KES 174,825 saved every month</p>
+            </div>
+          </div>
+
+          <!-- Visual Annual Cost Comparison Bars -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Annual FX Markup Cost Comparison</p>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-amber-400 font-medium">Current Commercial Bank Spread Cost</span>
+                <span id="bar-bank-label" class="font-mono text-amber-400">KES 2,719,500 / yr</span>
+              </div>
+              <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                <div class="bg-amber-500 h-full rounded-full" style="width: 100%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-emerald-400 font-medium">AuraCapitalAfrica Treasury Cost (0.8%)</span>
+                <span id="bar-aura-label" class="font-mono text-emerald-400">KES 621,600 / yr</span>
+              </div>
+              <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                <div id="bar-aura-fill" class="bg-emerald-400 h-full rounded-full transition-all duration-300" style="width: 23%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Put Your Saved 2.5% to Work Bar -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Put Your Saved Shillings to Work (Annual Multiplier)</p>
+            <div class="grid grid-cols-3 gap-3 text-center">
+              <div class="bg-slate-950/60 p-3 rounded-lg">
+                <p class="text-[11px] text-slate-400">Extra Stock Buying Power</p>
+                <p id="mult-stock" class="font-mono font-bold text-sm sm:text-base text-white mt-1">$16,200</p>
+              </div>
+              <div class="bg-slate-950/60 p-3 rounded-lg">
+                <p class="text-[11px] text-slate-400">Resale Net Profit (+25%)</p>
+                <p id="mult-profit" class="font-mono font-bold text-sm sm:text-base text-emerald-400 mt-1">KES 524,475</p>
+              </div>
+              <div class="bg-slate-950/60 p-3 rounded-lg">
+                <p class="text-[11px] text-slate-400">12% MMF Treasury Yield</p>
+                <p id="mult-yield" class="font-mono font-bold text-sm sm:text-base text-teal-400 mt-1">KES 251,748</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary CTA -->
+          <button onclick="openModal()" class="w-full py-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-xl shadow-emerald-500/20 transition">
+            Lock In Institutional Treasury Rates (Free Pilot Audit) →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Supplier Invoice & Rate Watchlist -->
+    <div class="glass-card rounded-2xl p-6 sm:p-8 mt-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-white">Supplier Invoice & Target-Rate Watchlist</h2>
+          <p class="text-sm text-slate-400">Track upcoming foreign invoices and lock in wholesale rates when the market dips.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-6">
+        <input type="text" id="inv-supplier" placeholder="Supplier Name (e.g. Shenzhen Tech)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        <input type="number" id="inv-amount" placeholder="Amount (e.g. 25000)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-400" />
+        <input type="number" id="inv-target" step="0.1" placeholder="Target KES Rate (e.g. 129.0)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-emerald-400" />
+        <button onclick="addInvoice()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-semibold text-sm rounded-xl px-4 py-2.5 transition">
+          + Add to Watchlist
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase">
+              <th class="py-3 px-3">Supplier</th>
+              <th class="py-3 px-3">Invoice Amount</th>
+              <th class="py-3 px-3">Target Rate</th>
+              <th class="py-3 px-3">Live Market</th>
+              <th class="py-3 px-3">Status</th>
+              <th class="py-3 px-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="invoice-table-body" class="divide-y divide-slate-800/60"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Pilot Modal -->
+  <div id="pilot-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 relative shadow-2xl">
+      <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl">&times;</button>
+      <h3 class="text-xl font-bold text-white">Lock In Institutional FX Rates</h3>
+      <p class="text-xs text-slate-400 mt-1">Join the Nairobi B2B Treasury Pilot. Zero upfront fees—we only win when we beat your bank's rate.</p>
+      
+      <form onsubmit="submitLead(event)" class="space-y-4 mt-5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Company Name</label>
+          <input type="text" id="lead-company" required placeholder="e.g. Apex Solar Imports Ltd" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Your WhatsApp Phone Number</label>
+          <input type="tel" id="lead-phone" required placeholder="e.g. +254 712 345 678" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Primary Trade Corridor</label>
+          <select id="lead-corridor" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white">
+            <option>China Imports (KES → CNY / USD)</option>
+            <option>US / Europe Suppliers (KES → USD / EUR)</option>
+            <option>Dubai / UAE Trade (KES → AED / USD)</option>
+            <option>Export / Remote Receivables (USD → KES)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Estimated Invoice / Monthly Volume</label>
+          <input type="text" id="lead-volume" required value="$50,000 / month" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white font-mono" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+          Request Wholesale Quote & Audit
+        </button>
+      </form>
+      <div id="lead-success" class="hidden mt-4 p-3 rounded-lg bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-xs text-center">
+        Audit request logged! Our Nairobi treasury desk will reach out within 2 hours.
+      </div>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-800/80 py-8 text-center text-xs text-slate-500 px-4">
+    <p class="font-semibold text-slate-400">AuraCapitalAfrica — Nairobi, Kenya</p>
+    <p class="mt-1 max-w-xl mx-auto">Indicative mid-market benchmark rates for treasury auditing. Cross-border settlements are executed strictly through Central Bank-licensed institutional payment partners.</p>
+  </footer>
+
+  <script>
+    const FOUNDER_WHATSAPP = "";
+
+    let rates = { USD: 129.50, CNY: 17.85, EUR: 136.20 };
+    let auditMode = 'pct';
+    let invoices = [
+      { supplier: 'Guangzhou Electronics Co.', amount: 35000, currency: 'USD', target: 130.00 },
+      { supplier: 'Dubai Solar Logistics', amount: 18500, currency: 'USD', target: 128.50 }
+    ];
+
+    async function fetchLiveRates() {
+      try {
+        const res = await fetch('https://er-api.com');
+        const data = await res.json();
+        if (data && data.rates && data.rates.KES) {
+          const usdToKes = data.rates.KES;
+          const usdToCny = data.rates.CNY || 7.25;
+          const usdToEur = data.rates.EUR || 0.95;
+          rates.USD = usdToKes;
+          rates.CNY = usdToKes / usdToCny;
+          rates.EUR = usdToKes / usdToEur;
+
+          document.getElementById('ticker-usd').innerText = rates.USD.toFixed(2);
+          document.getElementById('ticker-cny').innerText = rates.CNY.toFixed(2);
+          document.getElementById('ticker-eur').innerText = rates.EUR.toFixed(2);
+          document.getElementById('rate-timestamp').innerText = 'Updated: ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+      } catch (e) {
+        console.log('Using fallback rates');
+      }
+      recalculate();
+      renderInvoices();
+    }
+
+    function setAuditMode(mode) {
+      auditMode = mode;
+      document.getElementById('input-mode-pct').classList.toggle('hidden', mode !== 'pct');
+      document.getElementById('input-mode-slip').classList.toggle('hidden', mode !== 'slip');
+      document.getElementById('btn-mode-pct').className = mode === 'pct'
+        ? 'py-2 px-3 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 transition'
+        : 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+      document.getElementById('btn-mode-slip').className = mode === 'slip'
+        ? 'py-2 px-3 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition'
+        : 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+      recalculate();
+    }
+
+    function syncVolume(val) {
+      const pair = document.getElementById('currency-pair').value;
+      const symbol = pair === 'EUR' ? '€' : (pair === 'CNY' ? '¥' : '$');
+      document.getElementById('volume-display').innerText = symbol + Number(val).toLocaleString();
+      document.getElementById('lead-volume').value = symbol + Number(val).toLocaleString() + ' / month';
+      recalculate();
+    }
+
+    function recalculate() {
+      const pair = document.getElementById('currency-pair').value;
+      document.getElementById('curr-label').innerText = pair;
+      const volume = Number(document.getElementById('volume-slider').value);
+      const symbol = pair === 'EUR' ? '€' : (pair === 'CNY' ? '¥' : '$');
+      document.getElementById('volume-display').innerText = symbol + volume.toLocaleString();
+
+      const interbank = rates[pair];
+      const auraSpread = 0.008;
+      const auraRate = interbank * (1 + auraSpread);
+
+      let bankRate;
+      if (auditMode === 'pct') {
+        const markupPct = Number(document.getElementById('markup-slider').value) / 100;
+        document.getElementById('markup-display').innerText = (markupPct * 100).toFixed(1) + '%';
+        bankRate = interbank * (1 + markupPct);
+      } else {
+        bankRate = Number(document.getElementById('actual-bank-rate').value) || interbank * 1.035;
+      }
+
+      const monthlyBankLoss = Math.max(0, (bankRate - interbank) * volume);
+      const annualBankLoss = monthlyBankLoss * 12;
+
+      const monthlyAuraCost = Math.max(0, (auraRate - interbank) * volume);
+      const annualAuraCost = monthlyAuraCost * 12;
+
+      const monthlySavings = Math.max(0, (bankRate - auraRate) * volume);
+      const annualSavings = monthlySavings * 12;
+
+      document.getElementById('res-interbank').innerText = 'KES ' + interbank.toFixed(2);
+      document.getElementById('res-bank-rate').innerText = 'KES ' + bankRate.toFixed(2);
+      document.getElementById('res-aura-rate').innerText = 'KES ' + auraRate.toFixed(2);
+
+      document.getElementById('res-annual-loss').innerText = 'KES ' + Math.round(annualBankLoss).toLocaleString();
+      document.getElementById('res-monthly-loss').innerText = 'KES ' + Math.round(monthlyBankLoss).toLocaleString() + ' leaked every month';
+
+      document.getElementById('res-annual-savings').innerText = 'KES ' + Math.round(annualSavings).toLocaleString();
+      document.getElementById('res-monthly-savings').innerText = 'KES ' + Math.round(monthlySavings).toLocaleString() + ' saved every month';
+
+      document.getElementById('bar-bank-label').innerText = 'KES ' + Math.round(annualBankLoss).toLocaleString() + ' / yr';
+      document.getElementById('bar-aura-label').innerText = 'KES ' + Math.round(annualAuraCost).toLocaleString() + ' / yr';
+      const pctWidth = annualBankLoss > 0 ? Math.min(100, Math.max(8, Math.round((annualAuraCost / annualBankLoss) * 100))) : 23;
+      document.getElementById('bar-aura-fill').style.width = pctWidth + '%';
+
+      const extraStock = annualSavings / interbank;
+      const resaleProfit = annualSavings * 0.25;
+      const mmfYield = annualSavings * 0.12;
+
+      document.getElementById('mult-stock').innerText = symbol + Math.round(extraStock).toLocaleString();
+      document.getElementById('mult-profit').innerText = 'KES ' + Math.round(resaleProfit).toLocaleString();
+      document.getElementById('mult-yield').innerText = 'KES ' + Math.round(mmfYield).toLocaleString();
+    }
+
+    function renderInvoices() {
+      const tbody = document.getElementById('invoice-table-body');
+      tbody.innerHTML = '';
+      invoices.forEach((inv) => {
+        const live = rates[inv.currency] || rates.USD;
+        const hit = live <= inv.target;
+        const badge = hit
+          ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400">Target Hit — Convert Now</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-400">Monitoring Dip</span>`;
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="py-3 px-3 font-medium text-white">${inv.supplier}</td>
+            <td class="py-3 px-3 font-mono text-slate-300">$${Number(inv.amount).toLocaleString()}</td>
+            <td class="py-3 px-3 font-mono text-slate-300">KES ${Number(inv.target).toFixed(2)}</td>
+            <td class="py-3 px-3 font-mono text-emerald-400">KES ${live.toFixed(2)}</td>
+            <td class="py-3 px-3">${badge}</td>
+            <td class="py-3 px-3 text-right">
+              <button onclick="openModalWithInvoice('${inv.supplier}', ${inv.amount})" class="text-xs font-semibold text-emerald-400 hover:underline">Lock Quote →</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function addInvoice() {
+      const supplier = document.getElementById('inv-supplier').value.trim();
+      const amount = Number(document.getElementById('inv-amount').value);
+      const target = Number(document.getElementById('inv-target').value);
+      const currency = document.getElementById('currency-pair').value;
+      if (!supplier || !amount || !target) return;
+      invoices.unshift({ supplier, amount, currency, target });
+      document.getElementById('inv-supplier').value = '';
+      document.getElementById('inv-amount').value = '';
+      document.getElementById('inv-target').value = '';
+      renderInvoices();
+    }
+
+    function openModalWithInvoice(supplier, amount) {
+      document.getElementById('lead-volume').value = '$' + Number(amount).toLocaleString() + ' (' + supplier + ')';
+      openModal();
+    }
+
+    function openModal() {
+      document.getElementById('pilot-modal').classList.remove('hidden');
+      document.getElementById('pilot-modal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('pilot-modal').classList.add('hidden');
+      document.getElementById('pilot-modal').classList.remove('flex');
+    }
+
+    function submitLead(e) {
+      e.preventDefault();
+      const company = document.getElementById('lead-company').value;
+      const phone = document.getElementById('lead-phone').value;
+      const corridor = document.getElementById('lead-corridor').value;
+      const volume = document.getElementById('lead-volume').value;
+
+      document.getElementById('lead-success').classList.remove('hidden');
+
+      if (FOUNDER_WHATSAPP) {
+        const msg = encodeURIComponent(`Hi AuraCapitalAfrica, I'd like a wholesale FX quote.\nCompany: ${company}\nPhone: ${phone}\nCorridor: ${corridor}\nVolume: ${volume}`);
+        window.open(`https://wa.me{FOUNDER_WHATSAPP}?text=${msg}`, '_blank');
+      }
+
+      setTimeout(() => {
+        closeModal();
+        document.getElementById('lead-success').classList.add('hidden');
+      }, 2500);
+    }
+
+    fetchLiveRates();
+  </script>
+</body>
+</html>
